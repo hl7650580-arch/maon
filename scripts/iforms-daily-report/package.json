@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node index.mjs"
+    "start": "node bot.mjs",
+    "get-chat-id": "node lib/get-chat-id.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.0",
     "dotenv": "^16.4.5",
-    "nodemailer": "^6.9.14",
+    "node-cron": "^3.0.3",
+    "node-telegram-bot-api": "^0.66.0",
     "playwright": "^1.56.1"
   }
 }
