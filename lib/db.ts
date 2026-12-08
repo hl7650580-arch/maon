@@ -1,6 +1,8 @@
 import { neon } from '@neondatabase/serverless';
 
-const sql = neon(process.env.DATABASE_URL!);
+// no-store: Next.js 14 שומר תשובות fetch ב-Data Cache, והדרייבר של Neon עובד דרך fetch.
+// בלי זה האתר מציג נתונים ישנים כשמישהו אחר (למשל בוט המזכיר) כותב ישר למסד.
+const sql = neon(process.env.DATABASE_URL!, { fetchOptions: { cache: 'no-store' } });
 
 export async function initDb() {
   await sql`
