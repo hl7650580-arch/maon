@@ -44,10 +44,12 @@ export async function updateResident(id: number, formData: FormData) {
   redirect(`/residents/${id}`);
 }
 
-export async function deactivateResident(id: number) {
-  await sql`UPDATE residents SET is_active = 0, updated_at = NOW() WHERE id = ${id}`;
+// דייר שעזב מסומן לא פעיל ולא נמחק, כדי שכל ההיסטוריה שלו תישאר
+export async function setResidentActive(id: number, active: boolean) {
+  await sql`UPDATE residents SET is_active = ${active ? 1 : 0}, updated_at = NOW() WHERE id = ${id}`;
+  revalidatePath(`/residents/${id}`);
   revalidatePath('/residents');
-  redirect('/residents');
+  revalidatePath('/');
 }
 
 // ─── GUARDIANS ───────────────────────────────────────────────────────────────
@@ -282,6 +284,7 @@ export async function createFunctionalReport(residentId: number, formData: FormD
     )
   `;
   revalidatePath(`/residents/${residentId}`);
+  revalidatePath('/tracking');
 }
 
 export async function deleteFunctionalReport(id: number, residentId: number) {

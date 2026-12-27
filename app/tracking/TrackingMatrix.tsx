@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { createTrackingEvent, createPhoto } from '@/app/actions';
+import { createFunctionalReport, createPhoto } from '@/app/actions';
 import { formatDate, daysSince, todayStr } from '@/lib/utils';
 
 interface Row {
@@ -14,6 +14,7 @@ interface Row {
   personal_plan: string | null;
   team_meeting: string | null;
   risk_management: string | null;
+  functional_report: string | null;
   conversation: string | null;
   photo: string | null;
 }
@@ -22,6 +23,7 @@ const COLUMNS = [
   { key: 'personal_plan',   label: 'תוכנית אישית',   warnAt: 270, alertAt: 365 },
   { key: 'team_meeting',    label: 'ישיבת צוות',      warnAt: 270, alertAt: 365 },
   { key: 'risk_management', label: 'ניהול סיכונים',   warnAt: 270, alertAt: 365 },
+  { key: 'functional_report', label: 'דו"ח תפקודי',  warnAt: 180, alertAt: 365 },
   { key: 'conversation',    label: 'שיחה אישית',      warnAt: 21,  alertAt: 45  },
   { key: 'photo',           label: 'תמונה',            warnAt: 21,  alertAt: 45  },
 ] as const;
@@ -46,6 +48,7 @@ export default function TrackingMatrix({ rows }: { rows: Row[] }) {
   const [openCell, setOpenCell] = useState<{ residentId: number; col: ColKey } | null>(null);
   const [loggedBy, setLoggedBy] = useState('');
   const [eventDate, setEventDate] = useState(todayStr());
+  const [sentDate, setSentDate] = useState('');
   const [notes, setNotes] = useState('');
   const [filterGroup, setFilterGroup] = useState('');
   const [isPending, setIsPending] = useState(false);
@@ -89,6 +92,7 @@ export default function TrackingMatrix({ rows }: { rows: Row[] }) {
   function openForm(residentId: number, col: ColKey) {
     setOpenCell({ residentId, col });
     setEventDate(todayStr());
+    setSentDate('');
     setNotes('');
   }
 
@@ -106,6 +110,13 @@ export default function TrackingMatrix({ rows }: { rows: Row[] }) {
         fd.append('published_date', eventDate);
         fd.append('notes', notes);
         await createPhoto(openCell.residentId, fd);
+      } else if (openCell.col === 'functional_report') {
+        // נשמר באותה טבלה של לשונית "דוחות תפקודיים" בתיק הדייר
+        const fd = new FormData();
+        fd.append('written_date', eventDate);
+        fd.append('sent_date', sentDate);
+        fd.append('notes', notes);
+        await createFunctionalReport(openCell.residentId, fd);
       } else {
         const res = await fetch('/api/tracking', {
           method: 'POST',
@@ -127,6 +138,7 @@ export default function TrackingMatrix({ rows }: { rows: Row[] }) {
       router.refresh();
     } catch (e: any) {
       alert('שגיאה בשמירה: ' + (e?.message || e));
+    } finally {
       setIsPending(false);
     }
   }
@@ -194,7 +206,9 @@ export default function TrackingMatrix({ rows }: { rows: Row[] }) {
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-gray-600 block mb-1">תאריך</label>
+                <label className="text-xs text-gray-600 block mb-1">
+                  {openCell.col === 'functional_report' ? 'תאריך כתיבה' : 'תאריך'}
+                </label>
                 <input
                   type="date"
                   value={eventDate}
@@ -202,6 +216,17 @@ export default function TrackingMatrix({ rows }: { rows: Row[] }) {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
+              {openCell.col === 'functional_report' && (
+                <div>
+                  <label className="text-xs text-gray-600 block mb-1">תאריך שליחה (אופציונלי)</label>
+                  <input
+                    type="date"
+                    value={sentDate}
+                    onChange={(e) => setSentDate(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              )}
               <div>
                 <label className="text-xs text-gray-600 block mb-1">הערה קצרה (אופציונלי)</label>
                 <input
@@ -235,7 +260,7 @@ export default function TrackingMatrix({ rows }: { rows: Row[] }) {
 
       {/* Matrix table */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm" style={{overflow:'auto', maxHeight:'75vh'}}>
-        <table className="w-full text-sm" style={{minWidth:'700px'}}>
+        <table className="w-full text-sm" style={{minWidth:'820px'}}>
           <thead className="bg-gray-50 border-b border-gray-200 z-20" style={{position:'sticky', top: 0}}>
             <tr>
               <th onClick={() => toggleSort('name')}
@@ -313,7 +338,7 @@ export default function TrackingMatrix({ rows }: { rows: Row[] }) {
       </div>
 
       {/* Summary footer */}
-      <div className="mt-4 grid grid-cols-5 gap-3">
+      <div className="mt-4 grid grid-cols-6 gap-3">
         {COLUMNS.map((col) => {
           const never  = filtered.filter((r) => !r[col.key]).length;
           const urgent = filtered.filter((r) => {

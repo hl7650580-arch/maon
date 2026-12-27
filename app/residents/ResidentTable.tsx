@@ -19,7 +19,7 @@ const COLS: { key: keyof Resident; label: string }[] = [
   { key: 'health_fund',      label: 'קופת חולים' },
 ];
 
-export default function ResidentTable({ residents }: { residents: Resident[] }) {
+export default function ResidentTable({ residents, showHistory = false }: { residents: Resident[]; showHistory?: boolean }) {
   const { sorted, toggle, icon, thClass } = useSortable(residents, 'name');
 
   return (
@@ -42,8 +42,12 @@ export default function ResidentTable({ residents }: { residents: Resident[] }) 
           {sorted.length === 0 && (
             <tr>
               <td colSpan={8} className="text-center py-12 text-gray-400">
-                אין דיירים רשומים.{' '}
-                <Link href="/residents/new" className="text-blue-600 hover:underline">הוסף דייר ראשון</Link>
+                {showHistory ? 'אין דיירים שעזבו.' : (
+                  <>
+                    אין דיירים רשומים.{' '}
+                    <Link href="/residents/new" className="text-blue-600 hover:underline">הוסף דייר ראשון</Link>
+                  </>
+                )}
               </td>
             </tr>
           )}
