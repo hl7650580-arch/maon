@@ -7,7 +7,7 @@ import {
   createGuardian, updateGuardian, deleteGuardian,
   createTrackingEvent, deleteTrackingEvent,
   createPhoto, deletePhoto,
-  deactivateResident,
+  setResidentActive,
   createFamilyCall, deleteFamilyCall,
   createSocialWorkerMeeting, deleteSocialWorkerMeeting,
   createFunctionalReport, deleteFunctionalReport,
@@ -18,7 +18,7 @@ import FlexDateInput from '@/components/FlexDateInput';
 interface Resident {
   id: number; name: string; id_number: string; birth_date: string; gender: string;
   housing_group: string; employment_group: string; health_fund: string; notes: string;
-  created_at: string; updated_at: string;
+  is_active: number; created_at: string; updated_at: string;
 }
 interface Guardian {
   id: number; name: string; relationship: string; phone: string; email: string; address: string; notes: string;
@@ -64,6 +64,7 @@ export default function ResidentDetail({
   const [editingGuardianId, setEditingGuardianId] = useState<number | null>(null);
   const [isPending, setIsPending] = useState(false);
   const router = useRouter();
+  const isInactive = Number(resident.is_active) === 0;
 
   const trackingByType: Record<string, TrackingEvent[]> = {};
   for (const t of tracking) {
@@ -105,7 +106,9 @@ export default function ResidentDetail({
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
         <div>
-          <Link href="/residents" className="text-gray-400 hover:text-gray-600 text-sm">← רשימת דיירים</Link>
+          <Link href={isInactive ? '/residents?view=history' : '/residents'} className="text-gray-400 hover:text-gray-600 text-sm">
+            ← {isInactive ? 'דיירים שעזבו' : 'רשימת דיירים'}
+          </Link>
           <h1 className="text-2xl font-bold text-gray-800 mt-1">{resident.name}</h1>
           <div className="flex flex-wrap gap-3 mt-2 text-sm text-gray-500">
             {resident.housing_group    && <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded">דיור: {resident.housing_group}</span>}
@@ -118,6 +121,19 @@ export default function ResidentDetail({
           ✏️ ערוך פרטים
         </Link>
       </div>
+
+      {isInactive && (
+        <div className="flex items-center justify-between bg-gray-100 border border-gray-300 rounded-lg px-4 py-3 mb-6">
+          <span className="text-sm text-gray-700">
+            <strong>לא פעיל</strong> — הדייר עזב את המעון. כל ההיסטוריה שלו שמורה כאן.
+          </span>
+          <button disabled={isPending}
+            onClick={() => runAction(() => setResidentActive(resident.id, true))}
+            className="border border-gray-300 bg-white text-gray-700 px-4 py-1.5 rounded-lg hover:bg-gray-50 disabled:opacity-60 text-sm transition-colors">
+            החזר לפעיל
+          </button>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex flex-wrap border-b border-gray-200 mb-6 gap-0">
@@ -733,15 +749,17 @@ export default function ResidentDetail({
         </div>
       )}
 
-      <div className="mt-8 pt-6 border-t border-gray-200">
-        <button onClick={() => {
-          if (confirm(`האם למחוק את ${resident.name} מהמערכת?`)) {
-            runAction(() => deactivateResident(resident.id));
-          }
-        }} className="text-red-400 hover:text-red-600 text-xs hover:underline">
-          הסר דייר מהמערכת
-        </button>
-      </div>
+      {!isInactive && (
+        <div className="mt-8 pt-6 border-t border-gray-200">
+          <button disabled={isPending} onClick={() => {
+            if (confirm(`לסמן ש${resident.name} עזב את המעון?\nהדייר לא יופיע ברשימות, וכל ההיסטוריה תישמר תחת "דיירים שעזבו".`)) {
+              runAction(() => setResidentActive(resident.id, false));
+            }
+          }} className="border border-gray-300 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 disabled:opacity-60 text-sm transition-colors">
+            סמן כלא פעיל (עזב את המעון)
+          </button>
+        </div>
+      )}
     </div>
   );
 }
