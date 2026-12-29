@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import sql from '@/lib/db';
 import { loginLimiter } from '@/lib/login-limit-store';
+import { MAX_FIELD_LENGTH } from '@/lib/password';
 import bcrypt from 'bcryptjs';
 
-const MAX_LENGTH = 200;
-const isValidField = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_LENGTH;
+const isValidField = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_FIELD_LENGTH;
 
 // ב-Vercel הכותרות האלה נקבעות על ידי הפלטפורמה, והגולש לא יכול לזייף אותן.
 function clientIp(request: NextRequest): string {
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       await loginLimiter.succeed(username, ip);
       const session = await getSession();
       session.isLoggedIn = true;
-      (session as any).username = username;
+      session.username = username;
       await session.save();
       return NextResponse.json({ success: true });
     }

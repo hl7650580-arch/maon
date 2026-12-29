@@ -37,8 +37,8 @@ if (!rows.length) {
 
 const first = await askHidden(`סיסמה חדשה ל-${username}: `)
 const second = await askHidden('שוב, לאימות: ')
-if (first.length < 6) {
-  console.error('הסיסמה קצרה מדי (לפחות 6 תווים). לא שונה כלום.')
+if (first.length < 8) {
+  console.error('הסיסמה קצרה מדי (לפחות 8 תווים). לא שונה כלום.')
   process.exit(1)
 }
 if (first !== second) {

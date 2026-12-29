@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { MIN_PASSWORD_LENGTH } from '@/lib/password';
 
 type User = { id: number; username: string; created_at: string };
 
 export default function SettingsPage() {
   const [users, setUsers] = useState<User[]>([]);
-  const [currentUser] = useState('admin');
 
   // Change password
   const [cpCurrent, setCpCurrent] = useState('');
@@ -35,7 +35,7 @@ export default function SettingsPage() {
     const res = await fetch('/api/settings/change-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: currentUser, currentPassword: cpCurrent, newPassword: cpNew }),
+      body: JSON.stringify({ currentPassword: cpCurrent, newPassword: cpNew }),
     });
     const data = await res.json();
     setCpMsg({ ok: res.ok, text: res.ok ? 'הסיסמה עודכנה בהצלחה' : data.error });
@@ -79,8 +79,8 @@ export default function SettingsPage() {
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">סיסמה חדשה</label>
-            <input type="password" value={cpNew} onChange={e => setCpNew(e.target.value)} required minLength={4}
+            <label className="block text-sm font-medium text-gray-700 mb-1">סיסמה חדשה (לפחות {MIN_PASSWORD_LENGTH} תווים)</label>
+            <input type="password" value={cpNew} onChange={e => setCpNew(e.target.value)} required minLength={MIN_PASSWORD_LENGTH}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
@@ -123,8 +123,8 @@ export default function SettingsPage() {
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">סיסמה</label>
-            <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={4}
+            <label className="block text-sm font-medium text-gray-700 mb-1">סיסמה (לפחות {MIN_PASSWORD_LENGTH} תווים)</label>
+            <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={MIN_PASSWORD_LENGTH}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           {addMsg && (
