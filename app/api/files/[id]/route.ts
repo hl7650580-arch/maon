@@ -4,9 +4,9 @@ import sql from '@/lib/db';
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const [file] = await sql`SELECT * FROM resident_files WHERE id = ${parseInt(params.id)}` as {
+  const [file] = await sql`SELECT * FROM resident_files WHERE id = ${parseInt((await params).id)}` as {
     id: number; resident_id: number; filename: string; original_name: string; blob_url: string | null;
   }[];
 
@@ -32,9 +32,9 @@ export async function GET(
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const [file] = await sql`SELECT * FROM resident_files WHERE id = ${parseInt(params.id)}` as {
+  const [file] = await sql`SELECT * FROM resident_files WHERE id = ${parseInt((await params).id)}` as {
     id: number; blob_url: string | null;
   }[];
 
@@ -44,6 +44,6 @@ export async function DELETE(
     try { await del(file.blob_url); } catch { /* blob may already be gone */ }
   }
 
-  await sql`DELETE FROM resident_files WHERE id = ${parseInt(params.id)}`;
+  await sql`DELETE FROM resident_files WHERE id = ${parseInt((await params).id)}`;
   return NextResponse.json({ success: true });
 }

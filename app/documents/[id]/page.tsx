@@ -4,8 +4,8 @@ import { notFound } from 'next/navigation';
 import sql from '@/lib/db';
 import DocumentDetail from './DocumentDetail';
 
-export default async function DocumentPage({ params }: { params: { id: string } }) {
-  const id = parseInt(params.id);
+export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
+  const id = parseInt((await params).id);
 
   const [doc] = await sql`SELECT * FROM group_documents WHERE id = ${id}` as {
     id: number; title: string; description: string;

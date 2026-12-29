@@ -4,8 +4,8 @@ import Link from 'next/link';
 import sql from '@/lib/db';
 import ResidentTable from './ResidentTable';
 
-export default async function ResidentsPage({ searchParams }: { searchParams: { view?: string } }) {
-  const showHistory = searchParams.view === 'history';
+export default async function ResidentsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const showHistory = (await searchParams).view === 'history';
   const residents = await sql`
     SELECT r.*,
       (SELECT COUNT(*) FROM guardians WHERE resident_id = r.id) as guardian_count

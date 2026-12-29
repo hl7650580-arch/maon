@@ -6,8 +6,8 @@ import ResidentDetail from './ResidentDetail';
 
 function str(v: any): string { return v == null ? '' : String(v); }
 
-export default async function ResidentPage({ params }: { params: { id: string } }) {
-  const id = parseInt(params.id);
+export default async function ResidentPage({ params }: { params: Promise<{ id: string }> }) {
+  const id = parseInt((await params).id);
 
   const rows = await sql`SELECT * FROM residents WHERE id = ${id}`;
   if (!rows[0]) notFound();
